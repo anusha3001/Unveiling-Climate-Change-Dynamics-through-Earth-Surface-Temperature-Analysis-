@@ -14,19 +14,18 @@ app = Flask(__name__)
 
 @app.route('/')
 def home():
-    return render_template('index1.html')
+    return render_template('index.html')
 
 
-@app.route('/response', methods=['Post'])
-def response():
+def _predict_temperature(form_data):
     dt = '2016-01-01'
-    LandAverageTemperatureUncertainty = float(request.form["LandAverageTemperatureUncertainty"])
-    LandMaxTemperature = float(request.form["LandMaxTemperature"])
-    LandMaxTemperatureUncertainty = float(request.form["LandMaxTemperatureUncertainty"])
-    LandMinTemperature = float(request.form["LandMinTemperature"])
-    LandMinTemperatureUncertainty = float(request.form["LandMinTemperatureUncertainty"])
-    LandAndOceanAverageTemperature = float(request.form["LandAndOceanAverageTemperature"])
-    LandAndOceanAverageTemperatureUncertainty = float(request.form["LandAndOceanAverageTemperatureUncertainty"])
+    LandAverageTemperatureUncertainty = float(form_data["LandAverageTemperatureUncertainty"])
+    LandMaxTemperature = float(form_data["LandMaxTemperature"])
+    LandMaxTemperatureUncertainty = float(form_data["LandMaxTemperatureUncertainty"])
+    LandMinTemperature = float(form_data["LandMinTemperature"])
+    LandMinTemperatureUncertainty = float(form_data["LandMinTemperatureUncertainty"])
+    LandAndOceanAverageTemperature = float(form_data["LandAndOceanAverageTemperature"])
+    LandAndOceanAverageTemperatureUncertainty = float(form_data["LandAndOceanAverageTemperatureUncertainty"])
 
     print("\n")
     print(f"dt: {dt}, type: {type(dt)}")
@@ -49,14 +48,14 @@ def response():
     month = input_date.month  # Extract month from datetime object
 
     # Prepare the input array with year, month, and other features
-    input_array = [year, month] + input_data[1:]
+    input_array = input_data[1:] + [year, month]
 
     # Convert the input array to a DataFrame for scaling
     input_df = pd.DataFrame([input_array], columns=['LandAverageTemperatureUncertainty', 
                                                     'LandMaxTemperature', 'LandMaxTemperatureUncertainty', 
                                                     'LandMinTemperature', 'LandMinTemperatureUncertainty', 
                                                     'LandAndOceanAverageTemperature', 
-                                                    'LandAndOceanAverageTemperatureUncertainty','Year', 'Month'])
+                                                    'LandAndOceanAverageTemperatureUncertainty', 'Year', 'Month'])
 
     # Load the scaler
     scaler_x = joblib.load('scaler_x.pkl')
@@ -90,12 +89,15 @@ def response():
     print("Inverse transformed prediction:", prediction_inverse[0][0])
 
     float_value = prediction_inverse[0][0]
+    return dt, float_value
 
-
-    return render_template('index.html',T=dt,S=float_value)
+@app.route('/response', methods=['Post'])
+def response():
+    dt, float_value = _predict_temperature(request.form)
+    return render_template('response.html',T=dt,S=float_value)
 
 if __name__ == '__main__':
-    app.run()
+    app.run(debug=True, host='0.0.0.0')
 
 
 '''
